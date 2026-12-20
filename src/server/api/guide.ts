@@ -59,4 +59,12 @@ before large destructive changes (restore with \`POST /api/lineup/import\`).
   (nulls unlink); re-run with \`POST /api/events/match-games\`. Give events a \`league\` (e.g. "NFL") so they match.
 - \`/api/output/events.json\` includes a \`game\` object for linked events. Output tokens can read \`/api/sports/*\` too.
 - MCP: sports_scoreboard, sports_game, sports_teams, sports_team, sports_standings, match_event_games, link_event_game.
+
+## Event images
+- Events should use a wide image. \`POST /api/events/{id}/image {"url":"https://…"}\` (or \`"data":"<base64>"\`)
+  downloads it, normalizes it to exactly **1920x1080 JPEG** and sets the event's \`image\` to a public,
+  token-free URL (\`{{BASE}}/images/<hash>.jpg\`). \`POST /api/images\` does the same without touching an event.
+- \`fit\`: \`cover\` crops to fill (\`anchor\`: center/top/bottom/left/right), \`contain\` shows the whole image
+  over a blurred backdrop, \`auto\` (default) picks cover for landscape-ish sources and contain for tall posters.
+- MCP: upload_event_image, upload_image.
 `

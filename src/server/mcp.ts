@@ -355,6 +355,29 @@ export function buildMcpServer(api: ApiCaller) {
   )
   tool('run_event_rules', 'Run all enabled event rules now.', {}, () => api('POST', '/event-rules/run'))
 
+  // ---------- hosted images ----------
+  const imageSource = {
+    url: z.string().optional().describe('http(s) URL of the source image'),
+    data: z.string().optional().describe('Source image as base64 (instead of url)'),
+    fit: z
+      .enum(['auto', 'cover', 'contain'])
+      .optional()
+      .describe('cover = crop to fill; contain = whole image over a blurred backdrop; auto (default) = cover for landscape-ish sources, contain for tall/square ones'),
+    anchor: z.enum(['center', 'top', 'bottom', 'left', 'right']).optional().describe('Part to keep when cropping (default center)'),
+  }
+  tool(
+    'upload_event_image',
+    "Host an image for an event and set it as the event's image. Downloads (url) or takes (data) the source, crops/letterboxes it to exactly 1920x1080 JPEG and stores it; the event's image becomes the public URL.",
+    { eventId: z.string(), ...imageSource },
+    ({ eventId, ...b }) => api('POST', `/events/${eventId}/image`, b),
+  )
+  tool(
+    'upload_image',
+    'Host an image without attaching it: normalizes to 1920x1080 JPEG and returns a public URL (e.g. to set on several events with update_events).',
+    imageSource,
+    (a) => api('POST', '/images', a),
+  )
+
   // ---------- sports metadata ----------
   const league = z.enum(LEAGUE_IDS).describe('nfl | nba | nhl | ncaaf | ncaam | ncaaw')
   tool(

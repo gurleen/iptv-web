@@ -18,6 +18,7 @@ import sources from './routes/sources'
 import system from './routes/system'
 import viewer from './routes/viewer'
 import sportsRoutes from './routes/sports'
+import images from './routes/images'
 
 
 const PUBLIC_API = new Set(['/api/auth/login', '/api/auth/logout', '/api/openapi.json', '/api/docs', '/api/guide'])
@@ -36,7 +37,7 @@ api.use('*', async (c, next) => {
   return next()
 })
 
-for (const r of [system, sources, sourceChannels, epg, categories, lineup, events, output, viewer, sportsRoutes]) api.route('/', r)
+for (const r of [system, sources, sourceChannels, epg, categories, lineup, events, images, output, viewer, sportsRoutes]) api.route('/', r)
 
 api.doc31('/openapi.json', (c) => ({
   openapi: '3.1.0',
@@ -89,6 +90,23 @@ app.all('/mcp', async (c) => {
       data = text ? JSON.parse(text) : null
     } catch {}
     return { status: res.status, data }
+  })
+})
+
+// --- hosted images (public, content-addressed, immutable) ---
+app.get('/images/:file', async (c) => {
+  const file = c.req.param('file')
+  if (!/^[0-9a-f]{16,64}\.jpg$/.test(file)) return c.text('not found', 404)
+  const obj = await c.env.BUCKET.get(`images/${file}`)
+  if (!obj) return c.text('not found', 404)
+  if (c.req.header('if-none-match') === obj.httpEtag) return c.body(null, 304, { etag: obj.httpEtag })
+  return new Response(obj.body, {
+    headers: {
+      'content-type': obj.httpMetadata?.contentType ?? 'image/jpeg',
+      'cache-control': 'public, max-age=31536000, immutable',
+      etag: obj.httpEtag,
+      'access-control-allow-origin': '*',
+    },
   })
 })
 
